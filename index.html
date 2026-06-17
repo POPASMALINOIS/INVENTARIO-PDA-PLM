@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Inventario PDA Expedición</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-header">
+      <section class="brand-block" aria-label="Cabecera de aplicación">
+        <div class="brand-row">
+          <img class="app-logo" src="icons/icon-192.png" alt="Logo Inventario PDA">
+          <div>
+            <p class="eyebrow">Control semanal · Expedición</p>
+            <h1>Inventario PDA Expedición</h1>
+            <p class="subtitle">CA001–CA080 · EX001–EX080 · revisión rápida de 160 terminales</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="header-actions" aria-label="Acciones principales">
+        <button class="btn btn-light" id="btnExportExcel" type="button">Exportar Excel</button>
+        <button class="btn btn-light" id="btnPrint" type="button">Exportar PDF</button>
+        <button class="btn btn-dark" id="btnReset" type="button">Nuevo inventario</button>
+      </section>
+    </header>
+
+    <section class="summary-grid" aria-label="Resumen del inventario">
+      <article class="summary-card">
+        <span class="summary-label">Total PDA</span>
+        <strong id="statTotal">0</strong>
+      </article>
+      <article class="summary-card is-ok">
+        <span class="summary-label">Operativas</span>
+        <strong id="statOperativas">0</strong>
+      </article>
+      <article class="summary-card is-warning">
+        <span class="summary-label">Incidencias</span>
+        <strong id="statIncidencias">0</strong>
+      </article>
+      <article class="summary-card is-danger">
+        <span class="summary-label">Reparación</span>
+        <strong id="statReparacion">0</strong>
+      </article>
+      <article class="summary-card is-muted">
+        <span class="summary-label">No localizadas</span>
+        <strong id="statNoLocalizadas">0</strong>
+      </article>
+      <article class="summary-card is-pending">
+        <span class="summary-label">Pendientes</span>
+        <strong id="statPendientes">0</strong>
+      </article>
+    </section>
+
+    <section class="progress-panel" aria-label="Progreso semanal">
+      <div class="progress-copy">
+        <span>Progreso del inventario</span>
+        <strong id="progressText">Revisadas: 0 / 160</strong>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <span class="progress-percent" id="progressPercent">0%</span>
+    </section>
+
+    <section class="workspace">
+      <section class="list-panel" aria-label="Listado de terminales PDA">
+        <div class="panel-head">
+          <div>
+            <h2>Listado de terminales</h2>
+            <p id="resultCount">Mostrando 0 terminales</p>
+          </div>
+          <div class="quick-tabs" role="group" aria-label="Filtros rápidos">
+            <button class="tab is-active" type="button" data-view="todas">Todas</button>
+            <button class="tab" type="button" data-view="pendientes">Pendientes</button>
+            <button class="tab" type="button" data-view="incidencias">Incidencias</button>
+            <button class="tab" type="button" data-view="reparar">Reparar</button>
+            <button class="tab" type="button" data-view="nolocalizadas">No localizadas</button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <label class="field field-search">
+            <span>Buscar PDA</span>
+            <input id="searchInput" type="search" placeholder="Ej. CA001 o EX050" autocomplete="off">
+          </label>
+
+          <label class="field">
+            <span>Estado</span>
+            <select id="filterEstado">
+              <option value="">Todos</option>
+              <option value="Pendiente de revisar">Pendiente de revisar</option>
+              <option value="Operativa">Operativa</option>
+              <option value="Operativa con incidencias">Operativa con incidencias</option>
+              <option value="No operativa">No operativa</option>
+              <option value="En reparación">En reparación</option>
+              <option value="No localizada">No localizada</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Acción</span>
+            <select id="filterAccion">
+              <option value="">Todas</option>
+              <option value="Ninguna">Ninguna</option>
+              <option value="Revisar">Revisar</option>
+              <option value="Reparar">Reparar</option>
+              <option value="Sustituir batería">Sustituir batería</option>
+              <option value="Sustituir terminal">Sustituir terminal</option>
+              <option value="Baja">Baja</option>
+            </select>
+          </label>
+
+          <button class="btn btn-light btn-compact" id="btnClearFilters" type="button">Limpiar</button>
+        </div>
+
+        <div class="table-shell">
+          <table class="pda-table" aria-describedby="resultCount">
+            <thead>
+              <tr>
+                <th data-sort="codigo">Código</th>
+                <th data-sort="estado">Estado</th>
+                <th>Incidencias</th>
+                <th data-sort="accion">Acción</th>
+                <th data-sort="fecha">Última revisión</th>
+                <th>Revisado por</th>
+              </tr>
+            </thead>
+            <tbody id="pdaTableBody"></tbody>
+          </table>
+          <div class="empty-state hidden" id="emptyState">No hay PDA que coincidan con los filtros seleccionados.</div>
+        </div>
+      </section>
+
+      <aside class="edit-panel" aria-label="Edición rápida de PDA">
+        <div class="edit-head">
+          <div>
+            <p class="eyebrow">Detalle PDA</p>
+            <h2 id="selectedTitle">Selecciona una PDA</h2>
+          </div>
+          <span class="status-pill" id="selectedStatus">Sin selección</span>
+        </div>
+
+        <form id="editForm" autocomplete="off">
+          <div class="form-grid">
+            <label class="field">
+              <span>Código PDA</span>
+              <input id="codigo" type="text" readonly>
+            </label>
+
+            <label class="field">
+              <span>Sección</span>
+              <input id="seccion" type="text" value="Expedición" readonly>
+            </label>
+
+            <label class="field full">
+              <span>Estado operativo</span>
+              <select id="estado">
+                <option value="Pendiente de revisar">Pendiente de revisar</option>
+                <option value="Operativa">Operativa</option>
+                <option value="Operativa con incidencias">Operativa con incidencias</option>
+                <option value="No operativa">No operativa</option>
+                <option value="En reparación">En reparación</option>
+                <option value="No localizada">No localizada</option>
+              </select>
+            </label>
+
+            <fieldset class="incidence-box full">
+              <legend>Incidencias detectadas</legend>
+              <label><input type="checkbox" value="No enciende"> No enciende</label>
+              <label><input type="checkbox" value="No carga"> No carga</label>
+              <label><input type="checkbox" value="No tiene conexión"> No tiene conexión</label>
+              <label><input type="checkbox" value="No conecta con AS400"> No conecta con AS400</label>
+              <label><input type="checkbox" value="Pantalla rota"> Pantalla rota</label>
+              <label><input type="checkbox" value="Botones dañados"> Botones dañados</label>
+              <label><input type="checkbox" value="Batería defectuosa"> Batería defectuosa</label>
+              <label><input type="checkbox" value="Lector código de barras averiado"> Lector código de barras averiado</label>
+              <label><input type="checkbox" value="Golpes o carcasa rota"> Golpes o carcasa rota</label>
+              <label><input type="checkbox" value="Carcasa protectora perdida"> Carcasa protectora perdida</label>
+              <label><input type="checkbox" value="Base de carga defectuosa"> Base de carga defectuosa</label>
+              <label><input type="checkbox" value="No contiene aplicaciones"> No contiene aplicaciones</label>
+              <label><input type="checkbox" value="Otro"> Otro</label>
+            </fieldset>
+
+            <label class="field full">
+              <span>Acción requerida</span>
+              <select id="accion">
+                <option value="Ninguna">Ninguna</option>
+                <option value="Revisar">Revisar</option>
+                <option value="Reparar">Reparar</option>
+                <option value="Sustituir batería">Sustituir batería</option>
+                <option value="Sustituir terminal">Sustituir terminal</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Fecha última revisión</span>
+              <input id="fecha" type="date">
+            </label>
+
+            <label class="field">
+              <span>Revisado por</span>
+              <input id="revisadoPor" type="text" placeholder="Nombre del operario">
+            </label>
+
+            <label class="field full">
+              <span>Observaciones</span>
+              <textarea id="observaciones" placeholder="Añadir observaciones relevantes del inventario..."></textarea>
+            </label>
+          </div>
+        </form>
+
+        <div class="edit-actions">
+          <button class="btn btn-ok" id="btnMarkOk" type="button">Marcar OK</button>
+          <button class="btn btn-light" id="btnClearIncidences" type="button">Limpiar incidencias</button>
+          <button class="btn btn-dark" id="btnSave" type="button">Guardar</button>
+        </div>
+
+        <p class="storage-note">Los cambios se guardan en este navegador. Al imprimir/exportar queda generado el parte semanal.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+          console.warn('No se pudo registrar el Service Worker:', error);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
