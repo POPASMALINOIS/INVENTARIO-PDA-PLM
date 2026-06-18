@@ -261,8 +261,16 @@ function saveSelectedFromEditor() {
   item.observaciones = DOM.observaciones.value.trim();
   item.incidencias = DOM.incidenceChecks.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value);
 
-  if (item.incidencias.length && item.estado === 'Operativa') item.estado = 'Operativa con incidencias';
-  if (!item.incidencias.length && item.estado === 'Operativa con incidencias') item.estado = 'Operativa';
+  // Regla automática: si se marca cualquier incidencia, la PDA pasa directamente
+  // a "Operativa con incidencias", aunque estuviera pendiente de revisar.
+  if (item.incidencias.length > 0) {
+    item.estado = 'Operativa con incidencias';
+  }
+
+  // Si se eliminan todas las incidencias desde el editor, vuelve a operativa.
+  if (!item.incidencias.length && item.estado === 'Operativa con incidencias') {
+    item.estado = 'Operativa';
+  }
 
   persistInventory();
   fillEditorFromSelected();
