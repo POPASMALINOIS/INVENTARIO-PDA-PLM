@@ -19,3 +19,8 @@ Aplicación HTML/CSS/JS preparada para GitHub Pages y Chrome instalable como PWA
 - Guardado local en el navegador mediante `localStorage`.
 - Exportación Excel mediante `.xls` generado desde tabla HTML.
 - Exportación PDF usando impresión del navegador.
+
+
+## Cambio v6.1
+
+Cuando se marca cualquier incidencia en una PDA, el estado pasa automáticamente a `Operativa con incidencias`.
